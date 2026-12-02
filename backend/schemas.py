@@ -21,9 +21,18 @@ class Agency(BaseModel):
     valid_until: Optional[str] = None
 
 
+class Correction(BaseModel):
+    line: int
+    position: Optional[int] = None
+    kind: Literal['class', 'filler', 'length']
+    before: str
+    after: str
+
+
 class Extracted(BaseModel):
     line1: str
     line2: str
+    corrections: list[Correction] = []
 
 
 class Result(BaseModel):

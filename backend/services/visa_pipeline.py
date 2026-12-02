@@ -1,5 +1,6 @@
 from schemas import Extracted, Flag, Result
 from services.mrz import validate_visa_mrz
+from services.mrz_correct import correct_mrz
 from services.ocr import read_mrz_lines  # returns (line1, line2) or None
 
 SUMMARY_EN = {
@@ -52,14 +53,15 @@ def _build(codes, extracted=None):
                   flags=flags, extracted=extracted)
 
 
-def analyze_lines(l1, l2):
+def analyze_lines(l1, l2, corrections=()):
     l1, l2 = l1.strip().upper(), l2.strip().upper()
     codes = [c for c, _ in validate_visa_mrz(l1, l2)]
-    return _build(codes, Extracted(line1=l1, line2=l2))
+    return _build(codes, Extracted(line1=l1, line2=l2, corrections=list(corrections)))
 
 
 def analyze_visa(img):
     lines = read_mrz_lines(img)
     if lines is None:
         return _build(['MRZ_UNREADABLE'])
-    return analyze_lines(*lines)
+    l1, l2, corrections = correct_mrz(*lines)  # photo only: typed lines stay exactly as typed
+    return analyze_lines(l1, l2, corrections)
