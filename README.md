@@ -57,8 +57,13 @@ python -m uvicorn main:app --reload --port 8000
 
 python -m venv .venv
 .venv\Scripts\Activate.ps1
-
 python -m pytest -v
+
+#scrapper set up
+python scraper.py --inspect
+python scraper.py
+
+#next
 python -m pip install -r requirements.txt
 python -m uvicorn main:app --reload --port 8000
 ```
