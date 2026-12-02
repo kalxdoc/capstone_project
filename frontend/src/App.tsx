@@ -3,7 +3,6 @@ import { verifyAgency, checkMrz, analyzeVisaImage, type Result } from "./api";
 
 type Screen =
   | "home"
-  | "voice"
   | "confirm"
   | "verified"
   | "notFound"
@@ -16,13 +15,11 @@ type Screen =
   | "how"
   | "visa"
   | "library";
-type VoiceState = "idle" | "listening" | "processing" | "missed" | "blocked";
 type IconName =
   | "home"
   | "search"
   | "report"
   | "help"
-  | "mic"
   | "building"
   | "document"
   | "shield"
@@ -39,14 +36,12 @@ type IconName =
   | "lock"
   | "chevron"
   | "edit"
-  | "wifi"
   | "upload"
   | "spark"
   | "calendar";
 
 const LABELS: Record<Screen, [string, string]> = {
   home: ["হোম", "Home"],
-  voice: ["কণ্ঠে যাচাই", "Voice check"],
   confirm: ["তথ্য নিশ্চিত করুন", "Confirm details"],
   verified: ["যাচাই ফলাফল", "Check result"],
   notFound: ["যাচাই ফলাফল", "Check result"],
@@ -67,7 +62,6 @@ function Icon({ name, size = 24, stroke = 2 }: { name: IconName; size?: number; 
     search: <><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></>,
     report: <><path d="M5 3h11l3 3v15H5z" /><path d="M9 9h6M9 13h6M9 17h3" /></>,
     help: <><circle cx="12" cy="12" r="9" /><path d="M9.8 9a2.3 2.3 0 1 1 3 2.2c-.8.3-.8 1-.8 1.8M12 17h.01" /></>,
-    mic: <><rect x="8" y="3" width="8" height="12" rx="4" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8" /></>,
     building: <><path d="M4 21V7l8-4 8 4v14M2 21h20" /><path d="M8 9h2M14 9h2M8 13h2M14 13h2M10 21v-4h4v4" /></>,
     document: <><path d="M6 2h8l4 4v16H6z" /><path d="M14 2v5h5M9 12h6M9 16h6" /></>,
     shield: <><path d="M12 2 4.5 5v6c0 5 3.2 9 7.5 11 4.3-2 7.5-6 7.5-11V5z" /><path d="m8.5 12 2.2 2.2 4.8-5" /></>,
@@ -84,7 +78,6 @@ function Icon({ name, size = 24, stroke = 2 }: { name: IconName; size?: number; 
     lock: <><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></>,
     chevron: <path d="m9 6 6 6-6 6" />,
     edit: <><path d="m4 16-1 5 5-1L19 9l-4-4zM13 7l4 4" /></>,
-    wifi: <><path d="M4 10a12 12 0 0 1 16 0M7 14a8 8 0 0 1 10 0M10 18a3 3 0 0 1 4 0M12 21h.01" /></>,
     upload: <><path d="M12 16V4M7 9l5-5 5 5" /><path d="M4 15v6h16v-6" /></>,
     spark: <><path d="m12 2 1.5 5.5L19 9l-5.5 1.5L12 16l-1.5-5.5L5 9l5.5-1.5z" /><path d="m19 15 .7 2.3L22 18l-2.3.7L19 21l-.7-2.3L16 18l2.3-.7z" /></>,
     calendar: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M8 3v4M16 3v4M3 10h18M8 14h2M14 14h2M8 17h2" /></>,
@@ -110,22 +103,70 @@ function Button({
   return <button type={type} disabled={disabled} onClick={onClick} className={`button button-${variant}`}>{icon && <Icon name={icon} />}{children}</button>;
 }
 
-function Header({ title, en, toggle }: { title: string; en: boolean; toggle: () => void }) {
+const NAV_ITEMS: [Screen, IconName, string, string][] = [
+  ["home", "home", "হোম", "Home"],
+  ["confirm", "search", "যাচাই", "Check"],
+  ["report", "report", "রিপোর্ট", "Report"],
+  ["help", "help", "সাহায্য", "Help"],
+];
+
+function isNavActive(target: Screen, screen: Screen) {
+  if (screen === target) return true;
+  if (target === "confirm") {
+    return ["verified", "notFound", "warning", "offer", "visa"].includes(screen);
+  }
+  return target === "report" && screen === "reportDone";
+}
+
+function useIsDesktop() {
+  const [isDesktop, setIsDesktop] = useState(() =>
+    typeof window !== "undefined" ? window.matchMedia("(min-width: 768px)").matches : false,
+  );
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 768px)");
+    const onChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+  return isDesktop;
+}
+
+function Header({
+  title,
+  en,
+  toggle,
+  screen,
+  go,
+  isDesktop,
+}: {
+  title: string;
+  en: boolean;
+  toggle: () => void;
+  screen: Screen;
+  go: (s: Screen) => void;
+  isDesktop: boolean;
+}) {
   return <header className="topbar">
-    <div className="mini-brand"><span className="brand-mark"><Icon name="shield" size={22} /></span><span>{title}</span></div>
-    <button className="language-toggle" onClick={toggle} aria-label="Change language"><span className={!en ? "active" : ""}>বাং</span><span className={en ? "active" : ""}>EN</span></button>
+    <div className="topbar-inner">
+      <button type="button" className="mini-brand" onClick={() => go("home")}>
+        <span className="brand-mark"><Icon name="shield" size={22} /></span>
+        <span className="brand-text">{isDesktop ? (en ? "Provash Shield" : "প্রবাস শিল্ড") : title}</span>
+      </button>
+      {isDesktop && <nav className="top-nav" aria-label="Main navigation">
+        {NAV_ITEMS.map(([target, icon, bn, eng]) =>
+          <button key={target} type="button" onClick={() => go(target)} className={isNavActive(target, screen) ? "active" : ""}>
+            <Icon name={icon} size={18} /><span>{en ? eng : bn}</span>
+          </button>
+        )}
+      </nav>}
+      <button type="button" className="language-toggle" onClick={toggle} aria-label="Change language"><span className={!en ? "active" : ""}>বাং</span><span className={en ? "active" : ""}>EN</span></button>
+    </div>
   </header>;
 }
 
 function BottomNav({ screen, go, en }: { screen: Screen; go: (s: Screen) => void; en: boolean }) {
-  const items: [Screen, IconName, string, string][] = [
-    ["home", "home", "হোম", "Home"],
-    ["voice", "search", "যাচাই", "Check"],
-    ["report", "report", "রিপোর্ট", "Report"],
-    ["help", "help", "সাহায্য", "Help"],
-  ];
-  return <nav className="bottom-nav" aria-label="Main navigation">{items.map(([target, icon, bn, eng]) =>
-    <button key={target} onClick={() => go(target)} className={(screen === target || (target === "voice" && ["confirm", "verified", "notFound", "warning", "offer"].includes(screen))) ? "active" : ""}>
+  return <nav className="bottom-nav" aria-label="Main navigation">{NAV_ITEMS.map(([target, icon, bn, eng]) =>
+    <button key={target} type="button" onClick={() => go(target)} className={isNavActive(target, screen) ? "active" : ""}>
       <Icon name={icon} size={22} /><span>{en ? eng : bn}</span>
     </button>
   )}</nav>;
@@ -161,7 +202,7 @@ function ResultActions({ en, go }: { en: boolean; go: (s: Screen) => void }) {
       <Button variant="secondary" icon="speaker">{en ? "Listen" : "ফলাফল শুনুন"}</Button>
       <Button variant="secondary" icon="share">{en ? "Share" : "শেয়ার করুন"}</Button>
     </div>
-    <Button onClick={() => go("voice")} icon="search">{en ? "Check another" : "আরেকটি যাচাই করুন"}</Button>
+    <Button onClick={() => go("confirm")} icon="search">{en ? "Check another" : "আরেকটি যাচাই করুন"}</Button>
   </div>;
 }
 
@@ -176,57 +217,23 @@ function Home({ en, go }: { en: boolean; go: (s: Screen) => void }) {
       <span><strong>{title}</strong><small>{sub}</small></span><Icon name="chevron" />
     </button>;
   return <Page className="home-page">
-    <section className="hero">
-      <div className="logo-lockup"><span className="logo"><Icon name="shield" size={37} stroke={2.4} /></span><div><h1>{en ? "Provash Shield" : "প্রবাস শিল্ড"}</h1><p>{en ? "Safe steps abroad" : "নিরাপদ প্রবাসের সঙ্গী"}</p></div></div>
-      <div className="promise">
-        <span className="promise-dot"><Icon name="check" size={18} /></span>
-        <h2>{en ? "Check before you pay" : "টাকা দেওয়ার আগে যাচাই করুন"}</h2>
-        <p>{en ? "Check an agency or job offer in simple steps." : "সহজে এজেন্সি বা চাকরির অফার পরীক্ষা করুন।"}</p>
-      </div>
-    </section>
-    <section className="home-actions">
-      {action("building", en ? "Check an agency" : "এজেন্সি যাচাই করুন", en ? "Name or licence number" : "নাম বা লাইসেন্স নম্বর", "voice")}
-      {action("document", en ? "Check a visa" : "ভিসা যাচাই করুন", en ? "Sticker and agent warning signs" : "স্টিকার ও এজেন্টের ঝুঁকি দেখুন", "visa")}
-      {action("document", en ? "Check a job offer" : "অফার পরীক্ষা করুন", en ? "Find warning signs" : "ঝুঁকির লক্ষণ দেখুন", "offer", "amber-action")}
-      {action("report", en ? "Report a scam" : "প্রতারণার খবর দিন", en ? "Your name can stay private" : "আপনার নাম গোপন থাকবে", "report")}
-    </section>
-    <button className="voice-card" onClick={() => go("voice")}><span className="mic-circle"><Icon name="mic" size={30} /></span><span><strong>{en ? "Speak, we're listening" : "বলুন, আমরা শুনছি"}</strong><small>{en ? "Tap to start" : "শুরু করতে চাপ দিন"}</small></span><Icon name="arrow" /></button>
+    <div className="home-grid">
+      <section className="hero">
+        <div className="logo-lockup"><span className="logo"><Icon name="shield" size={37} stroke={2.4} /></span><div><h1>{en ? "Provash Shield" : "প্রবাস শিল্ড"}</h1><p>{en ? "Safe steps abroad" : "নিরাপদ প্রবাসের সঙ্গী"}</p></div></div>
+        <div className="promise">
+          <span className="promise-dot"><Icon name="check" size={18} /></span>
+          <h2>{en ? "Check before you pay" : "টাকা দেওয়ার আগে যাচাই করুন"}</h2>
+          <p>{en ? "Check an agency or job offer in simple steps." : "সহজে এজেন্সি বা চাকরির অফার পরীক্ষা করুন।"}</p>
+        </div>
+      </section>
+      <section className="home-actions">
+        {action("building", en ? "Check an agency" : "এজেন্সি যাচাই করুন", en ? "Name or licence number" : "নাম বা লাইসেন্স নম্বর", "confirm")}
+        {action("document", en ? "Check a visa" : "ভিসা যাচাই করুন", en ? "Sticker and agent warning signs" : "স্টিকার ও এজেন্টের ঝুঁকি দেখুন", "visa")}
+        {action("document", en ? "Check a job offer" : "অফার পরীক্ষা করুন", en ? "Find warning signs" : "ঝুঁকির লক্ষণ দেখুন", "offer", "amber-action")}
+        {action("report", en ? "Report a scam" : "প্রতারণার খবর দিন", en ? "Your name can stay private" : "আপনার নাম গোপন থাকবে", "report")}
+      </section>
+    </div>
     <button className="text-link" onClick={() => go("how")}>{en ? "How it works" : "কিভাবে কাজ করে"} <Icon name="arrow" size={18} /></button>
-  </Page>;
-}
-
-function Voice({ en, go }: { en: boolean; go: (s: Screen) => void }) {
-  const [state, setState] = useState<VoiceState>("idle");
-  useEffect(() => {
-    if (state === "processing") {
-      const timer = window.setTimeout(() => go("confirm"), 1000);
-      return () => window.clearTimeout(timer);
-    }
-  }, [state, go]);
-  const content: Record<VoiceState, { title: string; sub: string }> = {
-    idle: { title: en ? "Ready when you are" : "আপনি বললেই শুরু", sub: en ? "Tap the microphone and speak clearly." : "মাইক্রোফোনে চাপ দিয়ে পরিষ্কার করে বলুন।" },
-    listening: { title: en ? "I'm listening…" : "আমি শুনছি…", sub: en ? "Say the agency name and licence number" : "এজেন্সির নাম ও লাইসেন্স নম্বর বলুন" },
-    processing: { title: en ? "Checking what you said…" : "আপনার কথা বোঝার চেষ্টা করছি…", sub: en ? "This will only take a moment." : "একটু সময় লাগবে।" },
-    missed: { title: en ? "I didn't catch that" : "কথাটি বোঝা যায়নি", sub: en ? "Please try again and speak slowly." : "আবার ধীরে ও পরিষ্কার করে বলুন।" },
-    blocked: { title: en ? "Microphone is off" : "মাইক্রোফোন বন্ধ আছে", sub: en ? "Allow microphone access in your browser, or type instead." : "ব্রাউজারে মাইক্রোফোন চালু করুন, অথবা লিখে দিন।" },
-  };
-  return <Page className="voice-page">
-    <div className="voice-copy">
-      <span className={`listening-label ${state}`}><i />{state === "listening" ? (en ? "Listening now" : "এখন শুনছি") : state === "processing" ? (en ? "Please wait" : "অপেক্ষা করুন") : (en ? "Voice check" : "কণ্ঠে যাচাই")}</span>
-      <h2>{content[state].title}</h2><p>{content[state].sub}</p>
-    </div>
-    <div className={`voice-orb ${state}`}><span className="pulse p1" /><span className="pulse p2" /><button onClick={() => setState(state === "listening" ? "processing" : "listening")} aria-label={en ? "Microphone" : "মাইক্রোফোন"}><Icon name={state === "missed" ? "close" : state === "blocked" ? "lock" : "mic"} size={58} stroke={1.8} /></button></div>
-    {state === "listening" && <div className="waveform" aria-label="Audio waveform">{[20, 36, 54, 30, 65, 42, 72, 48, 30, 56, 25, 43].map((h, i) => <i key={i} style={{ height: h }} />)}</div>}
-    {state === "listening" && <div className="transcript"><small>{en ? "I heard" : "শুনেছি"}</small><p>{en ? "“Shapla Overseas, licence RL1234…”" : "“শাপলা ওভারসিজ, লাইসেন্স আর এল এক দুই তিন চার…”"}</p></div>}
-    {state === "processing" && <div className="loading-card" aria-live="polite"><span /><span /><span /></div>}
-    <div className="voice-controls">
-      {state === "idle" && <Button icon="mic" onClick={() => setState("listening")}>{en ? "Start speaking" : "কথা বলা শুরু করুন"}</Button>}
-      {state === "listening" && <Button icon="close" variant="danger" onClick={() => setState("processing")}>{en ? "Stop" : "থামুন"}</Button>}
-      {state === "missed" && <Button icon="mic" onClick={() => setState("listening")}>{en ? "Try again" : "আবার চেষ্টা করুন"}</Button>}
-      {state === "blocked" && <Button icon="mic" onClick={() => setState("listening")}>{en ? "Allow microphone" : "মাইক্রোফোন চালু করুন"}</Button>}
-      {state !== "processing" && <Button variant="secondary" icon="edit" onClick={() => go("confirm")}>{en ? "Type instead" : "লিখে দিন"}</Button>}
-    </div>
-    <details className="state-picker"><summary>{en ? "See voice states" : "অন্য অবস্থা দেখুন"}</summary><div>{(["idle", "listening", "processing", "missed", "blocked"] as VoiceState[]).map((s) => <button key={s} onClick={() => setState(s)}>{s}</button>)}</div></details>
   </Page>;
 }
 
@@ -350,7 +357,7 @@ function Report({ en, go }: { en: boolean; go: (s: Screen) => void }) {
     <StepIndicator step={step} en={en} />
     <section className="form-card">
       {step === 1 && <><h3>{en ? "Who contacted you?" : "কে আপনার সাথে যোগাযোগ করেছে?"}</h3><InputField en={en} label={en ? "Agency or person's name" : "এজেন্সি বা ব্যক্তির নাম"} value={name} onChange={setName} placeholder={en ? "Write a name" : "নাম লিখুন"} /><InputField en={en} label={en ? "Phone number" : "ফোন নম্বর"} value={phone} onChange={setPhone} placeholder="01XXXXXXXXX" /></>}
-      {step === 2 && <><h3>{en ? "What happened?" : "কি হয়েছিল?"}</h3><InputField en={en} label={en ? "Tell us in your own words" : "সহজ ভাষায় লিখুন"} value={story} onChange={setStory} multiline placeholder={en ? "For example: They asked for money…" : "যেমন: তারা আমার কাছে টাকা চেয়েছে…"} /><button className="voice-note"><Icon name="mic" /><span><strong>{en ? "Add a voice note" : "কণ্ঠে বলে জানান"}</strong><small>{en ? "Tap to record" : "রেকর্ড করতে চাপ দিন"}</small></span></button></>}
+      {step === 2 && <><h3>{en ? "What happened?" : "কি হয়েছিল?"}</h3><InputField en={en} label={en ? "Tell us in your own words" : "সহজ ভাষায় লিখুন"} value={story} onChange={setStory} multiline placeholder={en ? "For example: They asked for money…" : "যেমন: তারা আমার কাছে টাকা চেয়েছে…"} /></>}
       {step === 3 && <><h3>{en ? "Add proof (optional)" : "প্রমাণ যোগ করুন (ইচ্ছা হলে)"}</h3><button className="upload-box"><span><Icon name="camera" size={32} /></span><strong>{en ? "Photo of receipt or offer letter" : "রসিদ বা অফার লেটারের ছবি"}</strong><small>{en ? "Take a photo or choose a file" : "ছবি তুলুন বা ফাইল বেছে নিন"}</small></button><div className="privacy-row"><Icon name="lock" /><div><strong>{en ? "Your name stays private" : "আপনার নাম গোপন থাকবে"}</strong><small>{en ? "Report without sharing your identity" : "পরিচয় না জানিয়ে রিপোর্ট করুন"}</small></div><button aria-label="Anonymous reporting" onClick={() => setAnonymous(!anonymous)} className={`switch ${anonymous ? "on" : ""}`}><i /></button></div></>}
     </section>
     <div className="form-actions">{step > 1 && <Button variant="ghost" onClick={() => setStep(step - 1)}>{en ? "Back" : "পেছনে"}</Button>}<Button icon={step === 3 ? "shield" : "arrow"} onClick={() => step === 3 ? go("reportDone") : setStep(step + 1)}>{step === 3 ? (en ? "Send report" : "রিপোর্ট জমা দিন") : (en ? "Continue" : "পরের ধাপ")}</Button></div>
@@ -381,11 +388,11 @@ function History({ en, go }: { en: boolean; go: (s: Screen) => void }) {
 
 function How({ en, go }: { en: boolean; go: (s: Screen) => void }) {
   const steps: [IconName, string, string][] = [
-    ["mic", en ? "Speak or type" : "বলুন বা লিখুন", en ? "Give us the agency name and licence number." : "এজেন্সির নাম ও লাইসেন্স নম্বর দিন।"],
+    ["edit", en ? "Enter details" : "তথ্য লিখুন", en ? "Give us the agency name and licence number." : "এজেন্সির নাম ও লাইসেন্স নম্বর দিন।"],
     ["search", en ? "We check records" : "আমরা তালিকা দেখি", en ? "We compare it with official public records." : "সরকারি উন্মুক্ত তথ্যের সাথে মিলিয়ে দেখি।"],
     ["shield", en ? "Get a clear answer" : "সহজ উত্তর পান", en ? "See the result and the reasons in plain words." : "ফলাফল ও কারণ সহজ ভাষায় দেখুন।"],
   ];
-  return <Page><div className="page-intro"><span className="step-pill">{en ? "Simple and clear" : "সহজ ও পরিষ্কার"}</span><h2>{en ? "How it works" : "কিভাবে কাজ করে"}</h2><p>{en ? "Three steps before you pay." : "টাকা দেওয়ার আগে মাত্র তিন ধাপ।"}</p></div><div className="how-steps">{steps.map(([icon, title, desc], i) => <article key={title}><span className="number">{i + 1}</span><span className="how-icon"><Icon name={icon} size={31} /></span><div><h3>{title}</h3><p>{desc}</p></div></article>)}</div><div className="notice"><Icon name="help" /><p><strong>{en ? "An honest note" : "সত্য কথা"}</strong>{en ? "We use official public records. Results are help, not a guarantee." : "আমরা সরকারি উন্মুক্ত তথ্য ব্যবহার করি। ফলাফল সাহায্য করে, নিশ্চয়তা দেয় না।"}</p></div><Button onClick={() => go("voice")} icon="mic">{en ? "Start a check" : "যাচাই শুরু করুন"}</Button></Page>;
+  return <Page><div className="page-intro"><span className="step-pill">{en ? "Simple and clear" : "সহজ ও পরিষ্কার"}</span><h2>{en ? "How it works" : "কিভাবে কাজ করে"}</h2><p>{en ? "Three steps before you pay." : "টাকা দেওয়ার আগে মাত্র তিন ধাপ।"}</p></div><div className="how-steps">{steps.map(([icon, title, desc], i) => <article key={title}><span className="number">{i + 1}</span><span className="how-icon"><Icon name={icon} size={31} /></span><div><h3>{title}</h3><p>{desc}</p></div></article>)}</div><div className="notice"><Icon name="help" /><p><strong>{en ? "An honest note" : "সত্য কথা"}</strong>{en ? "We use official public records. Results are help, not a guarantee." : "আমরা সরকারি উন্মুক্ত তথ্য ব্যবহার করি। ফলাফল সাহায্য করে, নিশ্চয়তা দেয় না।"}</p></div><Button onClick={() => go("confirm")} icon="search">{en ? "Start a check" : "যাচাই শুরু করুন"}</Button></Page>;
 }
 
 type VisaStage = "intro" | "sticker" | "confirm" | "physical" | "behavior" | "result";
@@ -588,40 +595,31 @@ function Library({ en }: { en: boolean }) {
   </Page>;
 }
 
-function OfflineBanner({ en }: { en: boolean }) {
-  return <div className="offline"><Icon name="wifi" size={19} /><span>{en ? "Poor connection. Some results may be delayed." : "ইন্টারনেট দুর্বল। ফলাফল পেতে দেরি হতে পারে।"}</span><button>{en ? "Retry" : "আবার চেষ্টা"}</button></div>;
-}
-
 export default function App() {
   const [screen, setScreen] = useState<Screen>("home");
   const [en, setEn] = useState(false);
-  const [showOffline, setShowOffline] = useState(false);
   const [check, setCheck] = useState<Check>(null);
+  const isDesktop = useIsDesktop();
+  useEffect(() => {
+    document.documentElement.lang = en ? "en" : "bn";
+  }, [en]);
   const go = (next: Screen) => { setScreen(next); window.scrollTo({ top: 0, behavior: "smooth" }); };
   const screens: Record<Screen, ReactNode> = {
-    home: <Home en={en} go={go} />, voice: <Voice en={en} go={go} />, confirm: <Confirm en={en} go={go} onChecked={setCheck} />,
+    home: <Home en={en} go={go} />, confirm: <Confirm en={en} go={go} onChecked={setCheck} />,
     verified: <Verified en={en} go={go} check={check} />, notFound: <NotFound en={en} go={go} />, warning: <Warning en={en} go={go} check={check} />,
     offer: <Offer en={en} go={go} />, report: <Report en={en} go={go} />, reportDone: <ReportDone en={en} go={go} />,
     help: <Help en={en} />, history: <History en={en} go={go} />, how: <How en={en} go={go} />, visa: <VisaCheck en={en} go={go} />, library: <Library en={en} />,
   };
-  const desktopNav: [Screen, IconName][] = [["home", "home"], ["voice", "search"], ["visa", "shield"], ["offer", "document"], ["report", "report"], ["history", "clock"], ["help", "help"], ["how", "shield"], ["library", "edit"]];
   return <div className="app-shell">
-    <aside className="desktop-sidebar">
-      <div className="sidebar-brand"><span className="logo"><Icon name="shield" size={32} /></span><div><strong>{en ? "Provash Shield" : "প্রবাস শিল্ড"}</strong><small>{en ? "Verification toolkit" : "যাচাই সহায়িকা"}</small></div></div>
-      <nav>{desktopNav.map(([target, icon]) => <button key={target} className={screen === target ? "active" : ""} onClick={() => go(target)}><Icon name={icon} /><span>{en ? LABELS[target][1] : LABELS[target][0]}</span></button>)}</nav>
-      <div className="sidebar-note"><Icon name="lock" /><p>{en ? "Private by design" : "তথ্য গোপন ও নিরাপদ"}</p></div>
-    </aside>
-    <div className="app-frame">
-      <Header title={en ? LABELS[screen][1] : LABELS[screen][0]} en={en} toggle={() => setEn(!en)} />
-      {showOffline && <OfflineBanner en={en} />}
-      {screens[screen]}
-      <button className="offline-trigger" onClick={() => setShowOffline(!showOffline)} aria-label="Toggle offline demo"><Icon name="wifi" size={15} /></button>
-      <BottomNav screen={screen} go={go} en={en} />
-    </div>
-    <aside className="desktop-context">
-      <span className="eyebrow">{en ? "STAFF PREVIEW" : "স্টাফ প্রিভিউ"}</span><h2>{en ? "Mobile-first safety checks" : "সহজ নিরাপত্তা যাচাই"}</h2><p>{en ? "This desktop view keeps the worker's mobile experience at the centre." : "ডেস্কটপেও ব্যবহারকারীর মোবাইল অভিজ্ঞতাই মূল।"}</p>
-      <div className="context-stat"><strong>56+</strong><span>{en ? "minimum touch target" : "সর্বনিম্ন টাচ টার্গেট"}</span></div>
-      <div className="context-stat"><strong>18</strong><span>{en ? "minimum body size" : "সর্বনিম্ন লেখার মাপ"}</span></div>
-    </aside>
+    <Header
+      title={en ? LABELS[screen][1] : LABELS[screen][0]}
+      en={en}
+      toggle={() => setEn(!en)}
+      screen={screen}
+      go={go}
+      isDesktop={isDesktop}
+    />
+    <div className="app-content">{screens[screen]}</div>
+    {!isDesktop && <BottomNav screen={screen} go={go} en={en} />}
   </div>;
 }
