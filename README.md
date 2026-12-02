@@ -12,14 +12,12 @@ agency, a job offer and a Schengen visa sticker before paying any money. Capston
 | Visa sticker check (code-line validation and photo reading) | Working; tested with synthetic lines |
 | Offer red-flag check (fees, contract terms) | Prototype screen only |
 | Agent behavior quiz | Prototype in the app |
-| Community scam reports and moderation | Prototype screen only |
-| Bangla voice input and read-aloud | Prototype only |
 | Hosting (HTTPS) | Not started |
 
 Daily progress: see [JOURNAL.md](JOURNAL.md). Task board: see the project board linked by your team.
 
 ## How it works
-1. The user enters (or photographs) the agency details or the two code lines on a visa sticker.
+1. The user enters the agency details or the two code lines on a visa sticker.
 2. The backend matches the agency against the registry, or validates the code lines (structure, check digits, dates).
 3. The app shows a clear result with the reason, the data source and its date, and a "not proof" note.
 
@@ -98,8 +96,8 @@ announcements. Every result shows its source and date. The registry is a dated s
 - The repository is private. Do not commit `.env`, `shield.db` or real datasets.
 
 ## Team
-Member Fahim Morshed: frontend and UX. Member Md Shafin Ahmed: backend, api and DATA. Member Rakibul Hasan: Teating.
+Member Fahim Morshed: Documentation and Diagram. Member Md Shafin Ahmed: Frontend, Backend, api and DATA. Member Rakibul Hasan: MRZ and image processing.
 
 ## Roadmap
-Real agency data and daily refresh, offer check, community reports, Bangla voice input, evaluation on a test set,
+Real agency data and daily refresh, offer check, evaluation on a test set,
 deployment, final report and demo.
