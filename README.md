@@ -57,7 +57,7 @@ python -m venv .venv
 .venv\Scripts\Activate.ps1
 python -m pytest -v
 
-#scrapper set up for"https://www.oep.gov.bd/agencies"
+#scrapper set up for" https://www.oep.gov.bd/agencies "
 python scraper.py --inspect
 python scraper.py
 
