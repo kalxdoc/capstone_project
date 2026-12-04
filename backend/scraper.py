@@ -21,7 +21,6 @@ from bs4 import BeautifulSoup
 from services.registry import norm_license
 
 URL = 'https://www.oep.gov.bd/agencies'
-# Identify yourself politely: put your real email here.
 HEAD = {'User-Agent': 'ProvashShield-Capstone/0.1 (student project; contact:fahimmorshed32@gmail.com)'}
 DB_PATH = 'shield.db'
 FIELDS = ['license_no', 'name', 'address', 'phone', 'status', 'valid_until']
@@ -84,6 +83,12 @@ def clean(rec):
     }
 
 
+def _connect(db=DB_PATH):
+    con = sqlite3.connect(db, timeout=30)
+    con.execute('PRAGMA journal_mode=WAL')
+    return con
+
+
 def init_db(con):
     con.execute('CREATE TABLE IF NOT EXISTS agency (license_no TEXT PRIMARY KEY, name TEXT, address TEXT, phone TEXT, status TEXT, valid_until TEXT, last_seen TEXT)')
     con.execute('CREATE TABLE IF NOT EXISTS agency_history (license_no TEXT, changed_on TEXT, old_status TEXT, new_status TEXT)')
@@ -92,7 +97,7 @@ def init_db(con):
 def existing_count(db=DB_PATH):
     if not os.path.exists(db):
         return 0
-    con = sqlite3.connect(db)
+    con = _connect(db)
     init_db(con)
     n = con.execute("SELECT COUNT(*) FROM agency WHERE license_no NOT LIKE 'RL9%'").fetchone()[0]
     con.close()
@@ -103,7 +108,7 @@ def save(rows, db=DB_PATH):
     """Upsert rows; record status changes in agency_history. Returns number of status changes."""
     today = dt.date.today().isoformat()
     changed = 0
-    con = sqlite3.connect(db)
+    con = _connect(db)
     init_db(con)
     with con:  # one transaction: all rows or none
         for r in rows:
@@ -119,7 +124,7 @@ def save(rows, db=DB_PATH):
 
 def export_csv(path, db=DB_PATH):
     os.makedirs(os.path.dirname(path) or '.', exist_ok=True)
-    con = sqlite3.connect(db)
+    con = _connect(db)
     cur = con.execute("SELECT license_no, name, address, phone, status, valid_until, last_seen FROM agency WHERE license_no NOT LIKE 'RL9%' ORDER BY license_no")
     with open(path, 'w', newline='', encoding='utf-8') as f:
         w = csv.writer(f)

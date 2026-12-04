@@ -57,14 +57,13 @@ python -m venv .venv
 .venv\Scripts\Activate.ps1
 python -m pytest -v
 
-#scrapper set up for" https://www.oep.gov.bd/agencies "
+#scrapper set up for"https://www.oep.gov.bd/agencies"
 python scraper.py --inspect
 python scraper.py
 
 #next
 python -m pip install -r requirements.txt
 python -m uvicorn main:app --reload --port 8000
-" http://localhost:8000/docs "
 ```
 Frontend, from `frontend/`:
 ```

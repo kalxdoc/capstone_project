@@ -422,7 +422,8 @@ function VisaCheck({ en, go }: { en: boolean; go: (s: Screen) => void }) {
   const [mrz, setMrz] = useState<Result | null>(null);
   const [busy, setBusy] = useState(false);
   const [visaError, setVisaError] = useState("");
-  const fileRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
+  const uploadRef = useRef<HTMLInputElement>(null);
 
   const physicalChecks = [
     [en ? "Hologram changes when tilted" : "কাত করলে হলোগ্রাম বদলায়", en ? "Slowly tilt the sticker under a light." : "আলোর নিচে স্টিকারটি ধীরে কাত করুন।", "spark"],
@@ -509,15 +510,22 @@ function VisaCheck({ en, go }: { en: boolean; go: (s: Screen) => void }) {
 
   if (stage === "sticker") {
     const updateLine = (setter: (value: string) => void) => (value: string) => setter(value.toUpperCase().replace(/[^A-Z0-9<]/g, "").slice(0, 44));
+    const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      e.target.value = "";
+      scanPhoto(file);
+    };
     return <Page className="visa-page">
       <div className="page-intro"><span className="step-pill">{en ? "Sticker · Step 1 of 3" : "স্টিকার · ৩টির মধ্যে ধাপ ১"}</span><h2>{en ? "Enter the two code lines" : "নিচের দুইটি কোড লাইন লিখুন"}</h2><p>{en ? "Find them at the bottom of the visa sticker." : "ভিসা স্টিকারের একদম নিচে লাইন দুইটি পাবেন।"}</p></div>
-      <button className="scan-card" onClick={() => fileRef.current?.click()} disabled={busy}><span><Icon name="camera" size={30} /></span><div><strong>{en ? "Scan with camera" : "ক্যামেরা দিয়ে স্ক্যান করুন"}</strong><small>{en ? "Place both lines inside the frame" : "দুইটি লাইন ফ্রেমের মধ্যে রাখুন"}</small></div><Icon name="chevron" /></button>
-      <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => scanPhoto(e.target.files?.[0])} />
+      <button type="button" className="scan-card" onClick={() => cameraRef.current?.click()} disabled={busy}><span><Icon name="camera" size={30} /></span><div><strong>{busy ? (en ? "Scanning photo…" : "ছবি স্ক্যান হচ্ছে…") : (en ? "Scan with camera" : "ক্যামেরা দিয়ে স্ক্যান করুন")}</strong><small>{en ? "Take a clear photo of the bottom two lines" : "নিচের দুইটি লাইনের পরিষ্কার ছবি তুলুন"}</small></div><Icon name="chevron" /></button>
+      <button type="button" className="scan-card" onClick={() => uploadRef.current?.click()} disabled={busy}><span><Icon name="upload" size={30} /></span><div><strong>{en ? "Upload photo" : "ছবি আপলোড করুন"}</strong><small>{en ? "Choose a saved visa photo from gallery" : "গ্যালারি থেকে ভিসার ছবি বেছে নিন"}</small></div><Icon name="chevron" /></button>
+      <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden onChange={handleFileSelect} />
+      <input ref={uploadRef} type="file" accept="image/*" hidden onChange={handleFileSelect} />
       <div className="or-divider"><span>{en ? "or type below" : "অথবা নিচে লিখুন"}</span></div>
       <section className="mrz-card">
         <label><span>{en ? "Line 1" : "লাইন ১"} <b>{line1.length}/44</b></span><textarea value={line1} onChange={(event) => updateLine(setLine1)(event.target.value)} rows={2} spellCheck={false} /></label>
         <label><span>{en ? "Line 2" : "লাইন ২"} <b>{line2.length}/44</b></span><textarea value={line2} onChange={(event) => updateLine(setLine2)(event.target.value)} rows={2} spellCheck={false} /></label>
-        <p><Icon name="help" size={17} />{en ? "Use the < symbol where you see it." : "যেখানে &lt; চিহ্ন আছে, সেটিও লিখুন।"}</p>
+        <p><Icon name="help" size={17} />{en ? "Use the < symbol where you see it." : "যেখানে < চিহ্ন আছে, সেটিও লিখুন।"}</p>
       </section>
       <PrivacyNote en={en} />
       {visaError && <p role="alert" className="demo-hint">{visaError}</p>}
