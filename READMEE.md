@@ -134,7 +134,6 @@ httpx>=0.28.1
 
 ---
 
-### 2. Updated `README.md`
 
 This cleans up the duplicated PowerShell commands, updates the feature status and tech stack versions, adds the Windows `TESSDATA_PREFIX` fix, removes the word `"genuine"`, and documents your Docker single-service deployment:
 
@@ -264,9 +263,9 @@ Public sources only: the OEP agency list (license status and validity date), BME
 
 ## Team
 
-* **Fahim Morshed:** Documentation and Diagrams
-* **Md Shafin Ahmed:** Frontend, Backend, API, and Data
-* **Rakibul Hasan:** MRZ and Image Processing
+* **Md Shafin Ahmed: Backend, API, and Dataset, hosting
+* **Fahim Morshed: Documentation and frontend
+* **Rakibul Hasan: MRZ and Image Processing
 
 ## Roadmap
 
