@@ -8,7 +8,7 @@ COPY frontend/ ./
 RUN pnpm build
 
 # Stage 2: FastAPI backend + Tesseract OCR + built frontend
-FROM python:3.11-slim
+FROM python:3.12-slim
 WORKDIR /app
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
