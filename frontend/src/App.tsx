@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from "r
 import { verifyAgency, checkMrz, analyzeVisaImage, type Result } from "./api";
 import { VERIFIED_HELPLINES } from "./helplines";
 import { buildSpeechText, useSpeak } from "./useSpeak";
+import { InteractiveHomeTiles } from "./features/home/InteractiveHomeTiles";
 
 type Screen =
   | "home"
@@ -690,29 +691,6 @@ function Home({
   go: (s: Screen) => void;
   historyCount: number;
 }) {
-  const action = (
-    icon: IconName,
-    title: string,
-    sub: string,
-    target: Screen,
-    tone = "",
-  ) => (
-    <button
-      type="button"
-      className={`home-action ${tone}`}
-      onClick={() => go(target)}
-    >
-      <span className="home-action-icon">
-        <Icon name={icon} size={30} />
-      </span>
-      <span>
-        <strong>{title}</strong>
-        <small>{sub}</small>
-      </span>
-      <Icon name="chevron" />
-    </button>
-  );
-
   return (
     <Page className="home-page">
       <div className="home-grid">
@@ -738,33 +716,7 @@ function Home({
             </p>
           </div>
         </section>
-        <section className="home-actions">
-          {action(
-            "building",
-            en ? "Check an agency" : "এজেন্সি যাচাই করুন",
-            en ? "Name or licence number" : "নাম বা লাইসেন্স নম্বর",
-            "confirm",
-          )}
-          {action(
-            "document",
-            en ? "Check a visa" : "ভিসা যাচাই করুন",
-            en ? "Sticker and agent warning signs" : "স্টিকার ও এজেন্টের ঝুঁকি দেখুন",
-            "visa",
-          )}
-          {action(
-            "document",
-            en ? "Check a job offer" : "অফার পরীক্ষা করুন",
-            en ? "Find warning signs" : "ঝুঁকির লক্ষণ দেখুন",
-            "offer",
-            "amber-action",
-          )}
-          {action(
-            "report",
-            en ? "Report a scam" : "প্রতারণার খবর দিন",
-            en ? "Your name can stay private" : "আপনার নাম গোপন থাকবে",
-            "report",
-          )}
-        </section>
+        <InteractiveHomeTiles en={en} go={go} />
       </div>
       <div className="home-links">
         <button type="button" className="text-link" onClick={() => go("how")}>
@@ -2787,40 +2739,40 @@ function VisaCheck({
   const reasons =
     resultSource === "behavior"
       ? (behaviorQuestions
-          .map((item, index) => (behavior[index] === "yes" ? item : null))
-          .filter(Boolean) as string[][])
+        .map((item, index) => (behavior[index] === "yes" ? item : null))
+        .filter(Boolean) as string[][])
       : [
-          ...(physicalChecks
-            .map((item, index) =>
-              physical[index] === "no"
-                ? [item[0], item[1]]
-                : physical[index] === "unsure"
-                  ? [
-                      en
-                        ? `Could not confirm: ${item[0]}`
-                        : `নিশ্চিত নয়: ${item[0]}`,
-                      en
-                        ? "Ask the visa center to check this feature."
-                        : "ভিসা কেন্দ্রকে এই বিষয়টি পরীক্ষা করতে বলুন।",
-                    ]
-                  : null,
-            )
-            .filter(Boolean) as string[][]),
-          ...serverFlags.map((f) => [
-            en ? f.title_en : f.title_bn,
-            en ? f.reason_en : f.reason_bn,
-          ]),
-          ...(mismatchFlags > 0
-            ? [
-                [
-                  en ? "Some details do not match" : "কিছু তথ্য মেলেনি",
+        ...(physicalChecks
+          .map((item, index) =>
+            physical[index] === "no"
+              ? [item[0], item[1]]
+              : physical[index] === "unsure"
+                ? [
                   en
-                    ? "The sticker code and passport details should be the same."
-                    : "স্টিকারের কোড ও পাসপোর্টের তথ্য একই হওয়া উচিত।",
-                ],
-              ]
-            : []),
-        ];
+                    ? `Could not confirm: ${item[0]}`
+                    : `নিশ্চিত নয়: ${item[0]}`,
+                  en
+                    ? "Ask the visa center to check this feature."
+                    : "ভিসা কেন্দ্রকে এই বিষয়টি পরীক্ষা করতে বলুন।",
+                ]
+                : null,
+          )
+          .filter(Boolean) as string[][]),
+        ...serverFlags.map((f) => [
+          en ? f.title_en : f.title_bn,
+          en ? f.reason_en : f.reason_bn,
+        ]),
+        ...(mismatchFlags > 0
+          ? [
+            [
+              en ? "Some details do not match" : "কিছু তথ্য মেলেনি",
+              en
+                ? "The sticker code and passport details should be the same."
+                : "স্টিকারের কোড ও পাসপোর্টের তথ্য একই হওয়া উচিত।",
+            ],
+          ]
+          : []),
+      ];
 
   const subtitle = en
     ? "This check looks for common warning signs only."

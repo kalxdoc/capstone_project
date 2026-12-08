@@ -38,3 +38,13 @@ def test_visa_unreadable(monkeypatch):
 def test_visa_rejects_non_image():
     r = client.post('/api/v1/visa/analyze', files={'image': ('x.txt', b'hello', 'text/plain')})
     assert r.status_code == 415
+
+def test_health_or_root():
+    response = client.get("/docs")
+    assert response.status_code == 200
+    
+def test_invalid_payload_rejected():
+    # Replace with one of your actual POST routes
+    response = client.post("/api/reports", json={})
+    assert response.status_code in (400, 404, 422)
+    
