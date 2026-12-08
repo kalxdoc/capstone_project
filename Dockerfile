@@ -1,12 +1,12 @@
 # Stage 1: Build the React (Vite + pnpm) frontend
 FROM node:22-slim AS frontend-builder
 WORKDIR /frontend
+ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 RUN corepack enable
 COPY frontend/package.json frontend/pnpm-lock.yaml* ./
 RUN pnpm install --frozen-lockfile || pnpm install
 COPY frontend/ ./
 RUN pnpm build
-
 # Stage 2: FastAPI backend + Tesseract OCR + built frontend
 FROM python:3.12-slim
 WORKDIR /app
