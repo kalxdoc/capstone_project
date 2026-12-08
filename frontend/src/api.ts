@@ -16,12 +16,12 @@ export type Agency = {
 
 export type Result = {
   status:
-    | "verified"
-    | "not_found"
-    | "mismatch"
-    | "warning"
-    | "caution"
-    | "no_issues_found";
+  | "verified"
+  | "not_found"
+  | "mismatch"
+  | "warning"
+  | "caution"
+  | "no_issues_found";
   summary_bn: string;
   summary_en: string;
   flags: Flag[];
@@ -32,9 +32,9 @@ export type Result = {
   disclaimer_en: string;
 };
 
-// Empty in development (the Vite proxy forwards /api to the backend).
-// In production set VITE_API_URL to the deployed backend address.
-const BASE = import.meta.env.VITE_API_URL ?? "";
+// Empty in development (Vite proxy forwards /api) and single-container Docker.
+// Set VITE_API_URL when hosting frontend separately (e.g. Vercel).
+const BASE = (import.meta.env.VITE_API_URL ?? "").replace(/\/+$/, "");
 
 async function handle(res: Response): Promise<Result> {
   if (!res.ok) throw new Error(`Server error ${res.status}`);

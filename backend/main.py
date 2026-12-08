@@ -11,15 +11,15 @@ from services.visa_pipeline import analyze_lines, analyze_visa
 
 app = FastAPI(title='Provash Shield API')
 
-origins = os.getenv(
+RAW_ORIGINS = os.getenv(
     "ALLOWED_ORIGINS",
-    "http://localhost:5173,http://127.0.0.1:5173"
-).split(",")
+    "http://localhost:8443,http://localhost:5173",
+)
+ORIGINS = [origin.strip().rstrip("/") for origin in RAW_ORIGINS.split(",") if origin.strip()]
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[o.strip() for o in origins],
-    allow_credentials=True,
+    allow_origins=ORIGINS,
     allow_methods=["*"],
     allow_headers=["*"],
 )
