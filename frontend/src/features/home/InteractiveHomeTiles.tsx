@@ -123,7 +123,12 @@ export function InteractiveHomeTiles({
   const deckRef = useRef<HTMLElement>(null);
   const lastPointerType = useRef<string>("mouse");
 
-  // Shrink back when tapping outside the tile deck on touch devices
+  const supportsHover = () =>
+    typeof window !== "undefined" &&
+    window.matchMedia("(hover: hover) and (pointer: fine)").matches &&
+    lastPointerType.current !== "touch";
+
+  // Collapse any open tile when tapping outside the deck on mobile
   useEffect(() => {
     const handleOutside = (event: PointerEvent) => {
       if (deckRef.current && !deckRef.current.contains(event.target as Node)) {
@@ -135,8 +140,8 @@ export function InteractiveHomeTiles({
   }, []);
 
   const handleTileClick = (tile: TileConfig) => {
-    const isTouch = lastPointerType.current === "touch";
-    if (isTouch && activeId !== tile.id) {
+    // On touch/mobile: 1st tap expands the tile; 2nd tap (or "Start →" button) opens it
+    if (!supportsHover() && activeId !== tile.id) {
       setActiveId(tile.id);
       return;
     }
@@ -149,7 +154,7 @@ export function InteractiveHomeTiles({
       className="home-deck"
       aria-label={en ? "Main actions" : "মূল কাজসমূহ"}
       onMouseLeave={() => {
-        if (lastPointerType.current !== "touch") setActiveId(null);
+        if (supportsHover()) setActiveId(null);
       }}
     >
       {TILES.map((tile) => {
@@ -165,14 +170,17 @@ export function InteractiveHomeTiles({
               lastPointerType.current = e.pointerType;
             }}
             onMouseEnter={() => {
-              if (lastPointerType.current !== "touch") setActiveId(tile.id);
+              if (supportsHover()) setActiveId(tile.id);
             }}
-            onFocus={() => setActiveId(tile.id)}
             onClick={() => handleTileClick(tile)}
             onKeyDown={(e) => {
               if (e.key === "Enter" || e.key === " ") {
                 e.preventDefault();
-                go(tile.target);
+                if (!expanded) {
+                  setActiveId(tile.id);
+                } else {
+                  go(tile.target);
+                }
               }
             }}
           >
